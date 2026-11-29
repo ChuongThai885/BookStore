@@ -28,7 +28,7 @@ namespace BookStore.Common.Caching
             var json = JsonSerializer.Serialize(value, _jsonOptions);
             await _database.StringSetAsync(key, json, epiration);
         }
-        public async Task RemoveAsync(string key) => await _database.KeyDeleteAsync(key);
+        public Task RemoveAsync(string key) => _database.KeyDeleteAsync(key);
         public async Task<bool> ExistsAsync(string key) => await _database.KeyExistsAsync(key);
         public async Task<long> HashIncrementAsync(string key, string hashField, long value = 1)
         {
