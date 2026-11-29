@@ -111,9 +111,16 @@ namespace Product.Application.Services
                 Title = dto.Title,
                 Author = author,
                 Description = dto.Description,
-                Genres = genreList, 
-                Quantity = dto.Quantity,
-                Price = dto.Price
+                Genres = genreList,
+                Price = dto.Price,
+                Inventory = new InventoryEntity
+                {
+                    AvailableQuantity = dto.Inventory
+                },
+                Metrics = new BookMetricsEntity
+                {
+                    ViewCount = 0
+                }
             };
 
             await _bookRepository.AddAsync(entity);

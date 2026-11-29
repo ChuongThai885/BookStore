@@ -48,7 +48,6 @@ namespace Product.Application.Services
                         Title = book.Title,
                         Description = book.Description,
                         Price = book.Price,
-                        Quantity = book.Quantity,
                         Genres = book.Genres.Select(genre => new BookGenreDTO
                         {
                             Id = genre.Id,
@@ -75,7 +74,6 @@ namespace Product.Application.Services
                         Title = book.Title,
                         Description = book.Description,
                         Price = book.Price,
-                        Quantity = book.Quantity,
                         Genres = book.Genres.Select(genre => new BookGenreDTO
                         {
                             Id = genre.Id,

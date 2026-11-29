@@ -17,7 +17,7 @@ namespace Product.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.12")
+                .HasAnnotation("ProductVersion", "10.0.13")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -70,9 +70,6 @@ namespace Product.Migrations
                     b.Property<float>("Price")
                         .HasColumnType("real");
 
-                    b.Property<int>("Quantity")
-                        .HasColumnType("int");
-
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -82,6 +79,19 @@ namespace Product.Migrations
                     b.HasIndex("AuthorId");
 
                     b.ToTable("Book");
+                });
+
+            modelBuilder.Entity("Product.Domain.Entity.BookMetricsEntity", b =>
+                {
+                    b.Property<Guid>("BookId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<long>("ViewCount")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("BookId");
+
+                    b.ToTable("BookMetrics");
                 });
 
             modelBuilder.Entity("Product.Domain.Entity.GenreEntity", b =>
@@ -100,6 +110,28 @@ namespace Product.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Genre");
+                });
+
+            modelBuilder.Entity("Product.Domain.Entity.InventoryEntity", b =>
+                {
+                    b.Property<Guid>("BookId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("AvailableQuantity")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ReservedQuantity")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.HasKey("BookId");
+
+                    b.ToTable("Inventory");
                 });
 
             modelBuilder.Entity("BookEntityGenreEntity", b =>
@@ -126,6 +158,24 @@ namespace Product.Migrations
                         .IsRequired();
 
                     b.Navigation("Author");
+                });
+
+            modelBuilder.Entity("Product.Domain.Entity.BookMetricsEntity", b =>
+                {
+                    b.HasOne("Product.Domain.Entity.BookEntity", null)
+                        .WithOne()
+                        .HasForeignKey("Product.Domain.Entity.BookMetricsEntity", "BookId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Product.Domain.Entity.InventoryEntity", b =>
+                {
+                    b.HasOne("Product.Domain.Entity.BookEntity", null)
+                        .WithOne()
+                        .HasForeignKey("Product.Domain.Entity.InventoryEntity", "BookId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Product.Domain.Entity.AuthorEntity", b =>

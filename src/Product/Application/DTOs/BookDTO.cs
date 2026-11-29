@@ -8,6 +8,7 @@
         public IEnumerable<Guid> GenreIds { get; set; } = [];
         public int Quantity { get; set; } = 0;
         public float Price { get; set; } = 0;
+        public int Inventory { get; set; } = 0;
     }
 
     public class BookAuthorDTO
@@ -27,5 +28,12 @@
         public BookAuthorDTO Author { get; set; }
         public ICollection<BookGenreDTO> Genres { get; set; } = [];
         public float Price { get; set; } = 0;
+        public int Inventory { get; set; } = 0;
+        public long ViewCount { get; set; } = 0;
+    }
+    public class BookInventoryDTO
+    {
+        public Guid BookId { get; set; }
+        public int Amount { get; set; }
     }
 }
