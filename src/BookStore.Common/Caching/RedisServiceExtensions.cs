@@ -20,6 +20,7 @@ namespace BookStore.Common.Caching
             services.AddSingleton<IConnectionMultiplexer>(_ => ConnectionMultiplexer.Connect(connectionString));
             services.AddSingleton<RedisCacheService>();
             services.AddSingleton<ICacheService>(sp => sp.GetRequiredService<RedisCacheService>());
+            services.AddSingleton<IDistributedLockService, DistributedLockService>();
 
             return services;
         }

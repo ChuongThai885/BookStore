@@ -16,8 +16,4 @@ namespace BookStore.Common.Caching
         Task HashDeleteAsync(string key, string hashField);
         Task KeyExpireAsync(string key, TimeSpan expiration);
     }
-    public interface IDistributedLockService
-    {
-        Task<IAsyncDisposable?> AcquireLockAsync(string resourceKey, TimeSpan expiration);
-    }
 }
