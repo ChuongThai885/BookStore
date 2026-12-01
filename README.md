@@ -14,14 +14,24 @@ The diagram shows the current local-development request paths:
   port 5187, `/api/auth/` to Authentication on port 5280, and `/api/cart/` to
   Cart on port 5142.
 - Product, Authentication, and Cart use separate EF Core SQL Server databases.
-- Authentication and Cart share Redis for the revoked-token blacklist and cart
-  state. Cart publishes and consumes events through RabbitMQ and syncs cart
-  snapshots to SQL Server.
+- Product, Authentication, and Cart register shared Redis services. Product
+  uses Redis distributed locks for stock updates; Authentication stores revoked
+  token identifiers, and Cart stores cart state.
+- Product registers a RabbitMQ connection manager and publisher. Cart publishes
+  and consumes events through RabbitMQ and syncs cart snapshots to SQL Server.
 
-Solid arrows represent configured local application paths. The diagram does
-not imply that the local services or external infrastructure are deployed.
-Cart validates JWTs using Authentication discovery/JWKS; Product currently has
-no JWT authentication middleware configured.
+Product and Cart validate JWTs using Authentication discovery/JWKS. Product
+accepts the `access_token` cookie and requires authorization for book creation
+and stock updates; its other current controller actions have no authorization
+attribute. Product does not check Authentication's Redis token blacklist.
+
+Product's stock-reservation method uses Redis locks and can publish
+`order.placed` or `order.rejcected` (the routing key currently used in code).
+No Product consumer or caller is configured for that method, so the diagram
+shows the RabbitMQ publisher registration rather than an active order flow.
+Solid arrows represent configured local application paths; the dashed Product
+to RabbitMQ arrow represents registered publishing infrastructure. The diagram
+does not imply that the local services or external infrastructure are deployed.
 
 To regenerate the PNG on Windows after editing
 [the diagram script](resource/generate-architecture.ps1), run from the repository
@@ -54,7 +64,7 @@ the gateway configuration, validate and reload nginx.
 
 ## Database configuration
 
-When running from the service project folders, both services load the local
+When running from the service project folders, the services load the local
 `Settings/appsettings.json` file at the repository root. This file is not tracked;
 keep credentials out of source control.
 
@@ -69,14 +79,19 @@ your local values. Adjust `AllowedOrigins` to match your frontend URL.
 `TrustServerCertificate=True` is intended for local development; use a trusted
 SQL Server certificate and disable this option in production.
 
-Configure two entries under `ConnectionStrings`:
+Configure these entries under `ConnectionStrings`:
 
 - `ProductConnection`: SQL Server connection for `BookStore.Products`.
 - `AuthenticationConnection`: SQL Server connection for `BookStore.Authentication`.
+- `CartConnection`: SQL Server connection for `BookStore.Cart`.
+- `RedisConnection`: Redis connection used by Product, Authentication, and Cart.
 
 Use the same server, credentials and connection options when splitting the old
 `DefaultConnection`; change only the database name for Authentication. Each
-service requires its own non-empty connection string.
+service requires its own non-empty connection string. Product and Cart also use
+`Authentication:Authority` and `Jwt:Audience` for JWT validation. Product
+registers RabbitMQ using the `RabbitMQ` configuration section; see the example
+for the required settings.
 
 To create an Authentication migration from PowerShell at the repository root:
 

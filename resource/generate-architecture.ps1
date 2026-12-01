@@ -41,9 +41,10 @@ function Draw-Panel([float]$x, [float]$y, [float]$width, [float]$height,
 
 function Draw-Line([float]$x1, [float]$y1, [float]$x2, [float]$y2,
                    [bool]$arrowEnd = $false, [bool]$arrowStart = $false,
-                   [string]$color = '#6C7E98') {
+                   [string]$color = '#6C7E98', [bool]$dashed = $false) {
     $pen = New-Object System.Drawing.Pen(
         [System.Drawing.ColorTranslator]::FromHtml($color), 3)
+    if ($dashed) { $pen.DashStyle = [System.Drawing.Drawing2D.DashStyle]::Dash }
     $startArrow = $null
     $endArrow = $null
     if ($arrowEnd) {
@@ -64,13 +65,13 @@ function Draw-Line([float]$x1, [float]$y1, [float]$x2, [float]$y2,
 
 function Draw-Route([float[]]$coordinates, [bool]$arrowEnd = $false,
                     [bool]$arrowStart = $false,
-                    [string]$color = '#6C7E98') {
+                    [string]$color = '#6C7E98', [bool]$dashed = $false) {
     for ($i = 0; $i -lt $coordinates.Length - 2; $i += 2) {
         $isLastSegment = $i -eq ($coordinates.Length - 4)
         $isFirstSegment = $i -eq 0
         Draw-Line $coordinates[$i] $coordinates[$i + 1] `
             $coordinates[$i + 2] $coordinates[$i + 3] `
-            ($arrowEnd -and $isLastSegment) ($arrowStart -and $isFirstSegment) $color
+            ($arrowEnd -and $isLastSegment) ($arrowStart -and $isFirstSegment) $color $dashed
     }
 }
 
@@ -217,8 +218,8 @@ try {
     Write-Label 'ASP.NET Core Web API' 190 578 20 '#14263F' $true
     Write-Label 'HTTP :5187' 190 612 17
     Write-Label 'Books / authors / genres' 190 644 17
-    Write-Label 'EF Core -> Product SQL' 190 676 17
-    Write-Label 'JWT middleware not configured' 190 716 15 '#687386'
+    Write-Label 'JWT auth; Redis stock locks' 190 676 16
+    Write-Label 'RabbitMQ publisher registered' 190 716 15 '#176B90'
 
     Draw-Panel 590 510 420 270 '#FFFFFF' '#C9A257'
     Write-Label 'AUTHENTICATION API SERVER' 615 528 17 '#92691C' $true
@@ -240,6 +241,8 @@ try {
 
     Draw-Line 1110 750 1010 750 $true
     Write-Label 'OIDC / JWKS' 1015 721 14 '#92691C' $true
+    Draw-Line 490 750 590 750 $true
+    Write-Label 'OIDC / JWKS' 495 721 14 '#92691C' $true
 
     Draw-Line 280 780 280 830 $true
     Draw-Line 800 780 800 830 $true
@@ -260,29 +263,31 @@ try {
     Write-Label 'CART SQL SERVER' 1230 858 17 '#175D50' $true
     Write-Label 'CartConnection' 1230 894 18 '#175D50'
 
-    Draw-Route @(590, 750, 560, 750, 560, 1020, 415, 1020, 415, 1040) $true
+    Draw-Route @(590, 775, 560, 775, 560, 1020, 415, 1020, 415, 1040) $true
     Write-Label 'JTI blacklist' 425 995 14 '#9E4040' $true
+    Draw-Route @(70, 745, 40, 745, 40, 1020, 180, 1020, 180, 1040) $true
+    Draw-Route @(450, 780, 450, 805, 535, 805, 535, 1000, 875, 1000, 875, 1040) $true $false '#92691C' $true
     Draw-Route @(1530, 745, 1550, 745, 1550, 1235, 760, 1235, 760, 1130) $true
     Draw-Route @(1530, 735, 1570, 735, 1570, 1015, 1185, 1015, 1185, 1040) $true $true
 
     Draw-Panel 70 1040 690 180 '#F9EEEE' '#C37E7E'
     Draw-RedisIcon 105 1080
     Write-Label 'REDIS SERVER' 190 1060 18 '#9E4040' $true
-    Write-Label 'Shared by Authentication and Cart' 190 1095 20 '#14263F' $true
-    Write-Label 'Authentication: revoked JWT JTI blacklist with TTL' 190 1130 16
+    Write-Label 'Shared by Product, Authentication and Cart' 190 1095 19 '#14263F' $true
+    Write-Label 'Product: stock locks; Authentication: JTI blacklist' 190 1130 16
     Write-Label 'Cart: user cart hashes and expiry' 190 1164 16
 
     Draw-Panel 840 1040 690 180 '#FFF7E8' '#C9A257'
     Draw-QueueIcon 875 1082
     Write-Label 'RABBITMQ BROKER' 980 1060 18 '#92691C' $true
-    Write-Label 'Cart event transport' 980 1095 20 '#14263F' $true
+    Write-Label 'Cart events; Product publisher registered' 980 1095 18 '#14263F' $true
     Write-Label 'Cart publishes cart.touched / cart.cleared' 980 1130 16
     Write-Label 'CartSyncBackgroundService consumes cart.sync.db' 980 1164 16
     Write-Label 'Batch sync reads Redis and writes SQL; DLQ configured' 980 1192 15
 
-    Write-Label 'Solid arrows show configured local request paths through NGINX.' 70 1270 17
-    Write-Label 'Cart validates JWTs using Authentication discovery/JWKS; Product API has no JWT middleware.' 70 1300 16
-    Write-Label 'Redis is shared by Authentication and Cart; the Cart API publishes and consumes RabbitMQ events.' 70 1330 16
+    Write-Label 'Solid arrows show configured paths; dashed arrow shows registered Product publishing infrastructure.' 70 1270 16
+    Write-Label 'Product and Cart validate JWTs via Authentication discovery/JWKS; Product does not check the JTI blacklist.' 70 1300 16
+    Write-Label 'Product stock reservation can publish order events, but no consumer or caller is configured.' 70 1330 16
 
     $image.Save((Join-Path $PSScriptRoot 'bookstore_architecture.png'),
         [System.Drawing.Imaging.ImageFormat]::Png)
