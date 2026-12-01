@@ -17,7 +17,10 @@ namespace Product.Application.Services
 
         public async Task<IEnumerable<AuthorDTO>> Get(QueryParams? queryParams)
         {
-            var query = _repository.GetSet().AsNoTracking();
+            var query = _repository.GetSet()
+                .Include(item => item.Books)
+                .ThenInclude(book => book.Inventory)
+                .AsNoTracking();
 
             if(!string.IsNullOrWhiteSpace(queryParams?.Search))
             {
@@ -48,6 +51,7 @@ namespace Product.Application.Services
                         Title = book.Title,
                         Description = book.Description,
                         Price = book.Price,
+                        Quantity = book.Inventory.AvailableQuantity,
                         Genres = book.Genres.Select(genre => new BookGenreDTO
                         {
                             Id = genre.Id,
@@ -59,7 +63,10 @@ namespace Product.Application.Services
         }
         public async Task<AuthorDTO?> GetAuthorById(Guid id)
         {
-            var query = _repository.GetSet().AsNoTracking();
+            var query = _repository.GetSet()
+                .Include(item => item.Books)
+                .ThenInclude(book => book.Inventory)
+                .AsNoTracking();
 
             return await query
                 .Where(item => item.Id == id)
@@ -74,6 +81,7 @@ namespace Product.Application.Services
                         Title = book.Title,
                         Description = book.Description,
                         Price = book.Price,
+                        Quantity = book.Inventory.AvailableQuantity,
                         Genres = book.Genres.Select(genre => new BookGenreDTO
                         {
                             Id = genre.Id,

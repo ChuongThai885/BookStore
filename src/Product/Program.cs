@@ -24,7 +24,7 @@ forwardedHeadersOptions.KnownProxies.Clear();
 // 2. TURN ON FORWARDED HEADERS MIDDLEWARE
 app.UseForwardedHeaders(forwardedHeadersOptions);
 
-app.UseCors("GlobalCorsPolicy");
+//app.UseCors("GlobalCorsPolicy");
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
@@ -33,6 +33,7 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();

@@ -1,9 +1,15 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using BookStore.Common.Caching;
+using BookStore.Common.Messaging.Contracts;
+using BookStore.Common.Messaging.Interfaces;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Distributed;
+using Product.Application.Contract;
 using Product.Application.DTOs;
 using Product.Application.DTOs.Common;
 using Product.Application.Interfaces;
 using Product.Domain.Entity;
 using Product.Domain.Interfaces;
+using static BookStore.Common.Caching.DistributedLockService;
 
 namespace Product.Application.Services
 {
@@ -12,11 +18,17 @@ namespace Product.Application.Services
         private readonly IBookRepository _bookRepository;
         private readonly IAuthorRepository _authorRepository;
         private readonly IGenreRepository _genreRepository;
-        public BookService(IBookRepository bookRepository, IAuthorRepository authorRepository, IGenreRepository genreRepository)
+        private readonly IDistributedLockService _lockService;
+        private readonly ILogger<BookService> _logger;
+        private IMessagePublisher _publisher;
+        public BookService(IBookRepository bookRepository, IAuthorRepository authorRepository, IGenreRepository genreRepository, IDistributedLockService lockService, ILogger<BookService> logger, IMessagePublisher publisher)
         {
             this._bookRepository = bookRepository;
             this._authorRepository = authorRepository;
             this._genreRepository = genreRepository;
+            this._lockService = lockService;
+            this._logger = logger;
+            this._publisher = publisher;
         }
         public async Task<TableResponse<BookDTO>> Get(QueryParams? queryParams)
         {
@@ -125,5 +137,118 @@ namespace Product.Application.Services
 
             await _bookRepository.AddAsync(entity);
         }
+        public async Task AddStock(BookInventoryDTO dto, CancellationToken cancellationToken = default)
+        {
+            var key = GetKey(dto.BookId);
+
+            int retryCount = 0;
+            while (retryCount < 30)
+            {
+                await using var redisLock = await _lockService.AcquireLockAsync(key, TimeSpan.FromSeconds(5));
+
+                if(redisLock != null)
+                {
+                    var book = await _bookRepository.GetSet()
+                        .Include(b => b.Inventory).
+                        Where(b => b.Id == dto.BookId)
+                        .FirstOrDefaultAsync(cancellationToken) ??
+                        throw new KeyNotFoundException("Book id not found");
+
+                    book.Inventory.AvailableQuantity += dto.Amount;
+
+                    await _bookRepository.SaveChangesAsync(cancellationToken);
+
+                    return;
+                }
+
+                await Task.Delay(50, cancellationToken);
+                retryCount++;
+            }
+
+            throw new TimeoutException("System busy, could not acquire lock.");
+        }
+        public async Task ReserveOrderStockAsync(ReserveStockEvent stockEvent, CancellationToken cancellationToken = default)
+        {
+            // Sort the items by BookId to ensure a consistent lock acquisition order
+            var sortedItems = stockEvent.Items.OrderBy(item => item.BookId).ToList();
+            var acquiredLocks = new List<IAsyncDisposable>();
+
+            try
+            {
+                foreach(var item in sortedItems)
+                {
+                    var itemKey = GetKey(item.BookId);
+
+                    var retry = 0;
+                    IAsyncDisposable? redisLock = null;
+                    // Retry acquiring the lock for up to 30 attempts (approximately 1.5 seconds)
+                    while (retry < 30)
+                    {
+                        redisLock = await _lockService.AcquireLockAsync(itemKey, TimeSpan.FromSeconds(5));
+                        if (redisLock != null) break;
+
+                        await Task.Delay(50, cancellationToken);
+                        retry++;
+                    }
+
+                    if (redisLock == null)
+                    {
+                        // If we couldn't acquire the lock after retries, throw an exception
+                        throw new InvalidOperationException($"System busy, could not acquire lock for book {item.BookId}");
+                    }
+
+                    acquiredLocks.Add(redisLock);
+                }
+
+                // After acquiring all locks, proceed with the stock reservation logic
+                var bookIds = sortedItems.Select(i => i.BookId).ToList();
+
+                var books = await _bookRepository.GetSet()
+                    .Include(b => b.Inventory)
+                    .Where(b => bookIds.Contains(b.Id))
+                    .ToListAsync(cancellationToken);
+
+                foreach (var item in sortedItems)
+                {
+                    var book = books.FirstOrDefault(b => b.Id == item.BookId);
+                    if (book == null)
+                    {
+                        throw new KeyNotFoundException($"Book with ID {item.BookId} not found.");
+                    }
+                    if (book.Inventory.AvailableQuantity < item.Amount)
+                    {
+                        throw new ArgumentException($"Invalid amount for book {item.BookId}. Available: {book.Inventory.AvailableQuantity}, Requested: {item.Amount}");
+                    }
+                    // Update the quantities
+                    book.Inventory.AvailableQuantity -= item.Amount;
+                    book.Inventory.ReservedQuantity += item.Amount;
+                }
+                await _bookRepository.SaveChangesAsync(cancellationToken);
+                var orderPlacedEvent = new OrderReservedEvent
+                {
+                    OrderId = stockEvent.OrderId
+                };
+                // Publish the OrderReservedEvent to notify that the stock has been successfully reserved
+                await _publisher.PublishAsync("order.placed", orderPlacedEvent, cancellationToken);
+            }
+            catch(ArgumentException exception)
+            {
+                // If any exception occurs during the stock reservation process, publish an OrderRejectedEvent
+                var orderRejectedEvent = new OrderRejectedEvent
+                {
+                    OrderId = stockEvent.OrderId,
+                    Reason = exception.Message
+                };
+                await _publisher.PublishAsync("order.rejcected", orderRejectedEvent, cancellationToken);
+                _logger.LogError(exception, "Error reserving stock for order {OrderId}: {Message}", stockEvent.OrderId, exception.Message);
+            }
+            finally
+            {
+                // Release all acquired locks
+                var releaseTasks = acquiredLocks.Select(lockObj => lockObj.DisposeAsync().AsTask());
+                await Task.WhenAll(releaseTasks);
+            }
+        }
+        private string GetKey(Guid BookId) => $"book:{BookId}";
     }
 }

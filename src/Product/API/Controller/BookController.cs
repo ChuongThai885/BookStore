@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Http;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Product.Application.DTOs;
 using Product.Application.DTOs.Common;
@@ -22,9 +23,16 @@ namespace Product.API.Controller
             return await this._service.Get(queryParams);
         }
         [HttpPost("create")]
+        [Authorize]
         public async Task Add(BookCreateDTO dto)
         {
             await _service.Add(dto);
+        }
+        [HttpPost]
+        [Authorize]
+        public async Task UpdateStock(BookInventoryDTO dto, CancellationToken cancellationToken)
+        {
+            await _service.AddStock(dto, cancellationToken);
         }
     }
 }
