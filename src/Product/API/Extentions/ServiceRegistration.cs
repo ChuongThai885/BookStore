@@ -1,5 +1,9 @@
-﻿using BookStore.Common.Routing;
+﻿﻿using BookStore.Common.Caching;
+using BookStore.Common.Messaging.Services;
+using BookStore.Common.Routing;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
 using Product.Application.Interfaces;
 using Product.Application.Services;
 using Product.Domain.Interfaces;
@@ -24,6 +28,11 @@ namespace Product.API.Extentions
             // Configure EF Core DbContext
             services.AddDbContext<AppDbContext>(options =>
                 options.UseSqlServer(connectionString));
+
+            // register redis cache services
+            services.AddSharedRedis(configuration);
+
+            services.AddRabbitMqMessaging();
 
             // Repository registrations
             services.AddScoped<IAuthorRepository, AuthorRepository>();
@@ -65,7 +74,49 @@ namespace Product.API.Extentions
 
             return services;
         }
+        /// <summary>
+        /// Registers Web API specific services: controllers, Swagger, API behavior.
+        /// </summary>
+        public static IServiceCollection AddAuthenticationService(this IServiceCollection services, IConfiguration configuration)
+        {
+            var authAuthority = configuration["Authentication:Authority"];
+            var validAudience = configuration["Jwt:Audience"];
 
+            services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+                .AddJwtBearer(options =>
+                {
+                    options.Authority = authAuthority;
+                    options.RequireHttpsMetadata = true;
+                    options.MapInboundClaims = false;
+
+                    options.TokenValidationParameters = new TokenValidationParameters
+                    {
+                        ValidateIssuer = true,
+                        ValidIssuer = authAuthority,
+                        ValidateAudience = true,
+                        ValidAudience = validAudience,
+                        ValidateLifetime = true,
+                        ValidateIssuerSigningKey = true,
+                        ClockSkew = TimeSpan.FromSeconds(15)
+                    };
+
+                    options.Events = new JwtBearerEvents
+                    {
+                        OnMessageReceived = context =>
+                        {
+                            if (string.IsNullOrEmpty(context.Token) && context.Request.Cookies.TryGetValue("access_token", out var accessToken))
+                            {
+                                context.Token = accessToken;
+                            }
+                            return Task.CompletedTask;
+                        }
+                    };
+
+                });
+
+            services.AddAuthorization();
+            return services;
+        }
         /// <summary>
         /// Registers Custom CORS services.
         /// </summary>
@@ -92,7 +143,8 @@ namespace Product.API.Extentions
         {
             services.AddInfrastructure(configuration)
                     .AddApplication()
-                    .AddWebApi();
+                    .AddWebApi()
+                    .AddAuthenticationService(configuration);
                     //.AddCustomCors(configuration);
 
             return services;

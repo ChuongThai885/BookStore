@@ -1,7 +1,7 @@
 ﻿using BookStore.Common.Caching;
+using BookStore.Common.Messaging.Contracts;
 using BookStore.Common.Messaging.Interfaces;
 using Cart.Application.Contract;
-using Cart.Application.DTO;
 using Cart.Application.Interfaces;
 using Cart.Domain.Interfaces;
 using Microsoft.EntityFrameworkCore;

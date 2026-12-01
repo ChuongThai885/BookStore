@@ -1,4 +1,4 @@
-﻿using Cart.Application.DTO;
+﻿using BookStore.Common.Messaging.Contracts;
 using Cart.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;

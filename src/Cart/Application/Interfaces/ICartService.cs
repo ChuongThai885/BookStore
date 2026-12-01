@@ -1,4 +1,4 @@
-﻿using Cart.Application.DTO;
+﻿using BookStore.Common.Messaging.Contracts;
 
 namespace Cart.Application.Interfaces
 {
