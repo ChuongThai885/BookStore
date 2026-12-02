@@ -22,6 +22,17 @@ namespace Product.API.Controller
         {
             return await this._service.Get(queryParams);
         }
+        [HttpGet("get/{id:guid}")]
+        public async Task<ActionResult<BookDetailDTO>> Get([FromRoute] Guid id)
+        {
+            var book = await _service.Get(id);
+            if (book == null)
+            {
+                return NotFound();
+            }
+
+            return Ok(book);
+        }
         [HttpPost("create")]
         [Authorize]
         public async Task Add(BookCreateDTO dto)
