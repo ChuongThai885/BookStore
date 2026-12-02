@@ -1,5 +1,20 @@
 # React + TypeScript + Vite
 
+## Book details
+
+The list endpoint (`POST /api/Book/get`) returns paginated `BookDTO` records,
+represented by the frontend `Book` interface: ID, title, nullable description,
+author name, price, and available inventory. Cards use `authorName`; genres are
+only included in the detail response.
+
+Selecting a book card opens `/products/:id` and passes its cover image through
+router state. The detail page fetches `GET /api/Book/get/{id}` through the product
+API client and displays the title, author, genres, price, and description.
+This endpoint returns `BookDetailDTO`, represented by the frontend `BookDetail`
+interface, with nested author and genre records, available inventory, and view count.
+Loading and request errors are shown on the page; missing books return HTTP 404.
+Opening a detail URL directly uses `/chiikawa1.png` as the default cover.
+
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
 Currently, two official plugins are available:

@@ -70,9 +70,10 @@ namespace Product.Application.Services
                 {
                     Id = book.Id,
                     Title = book.Title,
+                    Description = book.Description,
+                    AuthorName = book.Author.Name,
                     Price = book.Price,
-                    Genres = book.Genres.Select(g => new BookGenreDTO { Id = g.Id, Name = g.Name }).ToList(),
-                    Author =  new BookAuthorDTO { Id = book.Author.Id, Name = book.Author.Name }
+                    Inventory = book.Inventory.AvailableQuantity
                 })
                 .ToListAsync();
 
@@ -83,12 +84,15 @@ namespace Product.Application.Services
                 pageSize
             );
         }
-        public async Task<BookDTO?> Get(Guid id)
+        public async Task<BookDetailDTO?> Get(Guid id)
         {
-            var query = _bookRepository.GetSet(item => item.Id == id).Select(book => new BookDTO { 
+            var query = _bookRepository.GetSet(item => item.Id == id).Select(book => new BookDetailDTO {
                 Id = book.Id,
                 Title = book.Title,
+                Description = book.Description,
                 Price = book.Price,
+                Inventory = book.Inventory.AvailableQuantity,
+                ViewCount = book.Metrics.ViewCount,
                 Genres = book.Genres.Select(g => new BookGenreDTO { Id = g.Id, Name = g.Name }).ToList(),
                 Author =  new BookAuthorDTO { Id = book.Author.Id, Name = book.Author.Name }
             });

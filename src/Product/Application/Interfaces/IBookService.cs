@@ -7,7 +7,7 @@ namespace Product.Application.Interfaces
     public interface IBookService
     {
         Task<TableResponse<BookDTO>> Get(QueryParams? queryParams);
-        Task<BookDTO?> Get(Guid id);
+        Task<BookDetailDTO?> Get(Guid id);
         Task Add(BookCreateDTO dto);
         Task AddStock(BookInventoryDTO dto, CancellationToken cancellationToken = default);
         Task ReserveOrderStockAsync(ReserveStockEvent stockEvent, CancellationToken cancellationToken = default);

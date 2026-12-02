@@ -25,6 +25,16 @@
     {
         public Guid Id { get; set; } = new Guid();
         public required string Title { get; set; }
+        public string? Description { get; set; }
+        public string AuthorName { get; set; } = "";
+        public float Price { get; set; } = 0;
+        public int Inventory { get; set; } = 0;
+    }
+    public class BookDetailDTO
+    {
+        public Guid Id { get; set; } = new Guid();
+        public required string Title { get; set; }
+        public string? Description { get; set; }
         public BookAuthorDTO Author { get; set; }
         public ICollection<BookGenreDTO> Genres { get; set; } = [];
         public float Price { get; set; } = 0;
