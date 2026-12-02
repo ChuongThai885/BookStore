@@ -11,9 +11,21 @@ export interface Author {
 export interface Book {
     id: string;
     title: string;
+    description: string | null;
+    authorName: string;
+    price: number;
+    inventory: number;
+}
+
+export interface BookDetail {
+    id: string;
+    title: string;
+    description: string | null;
+    author: Author;
     genres: Genre[];
     price: number;
-    author: Author;
+    inventory: number;
+    viewCount: number;
 }
 
 export interface TableData<T> {

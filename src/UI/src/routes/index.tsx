@@ -5,6 +5,7 @@ import Layout from "../layouts";
 import AboutUs from "../pages/AboutUs";
 import Login from "../pages/Login";
 import GuestRoute from "./guards/GuestRoute";
+import ProductDetail from "../pages/ProductDetail";
 
 export const router = createBrowserRouter([
     {
@@ -27,6 +28,10 @@ export const router = createBrowserRouter([
             {
                 path: "products",
                 element: <Product />,
+            },
+            {
+                path: "products/:id",
+                element: <ProductDetail />,
             },
             {
                 path: "orders",
