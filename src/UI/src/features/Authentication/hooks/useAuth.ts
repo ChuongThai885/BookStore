@@ -1,7 +1,8 @@
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
+import { useState } from "react";
 import { externalLoginApi, loginApi, logoutApi, refreshTokenApi, registerApi } from "../api/auth.client";
-import type { UserProfile } from "../type";
+import type { AuthApiError, UserProfile } from "../type";
 
 export const AUTH_QUERY_KEY = ["auth", "currentUser"];
 
@@ -18,6 +19,7 @@ const restoreSession = async (): Promise<UserProfile | null> => {
 
 export const useAuth = () => {
     const queryClient = useQueryClient();
+    const [linkingConflict, setLinkingConflict] = useState<AuthApiError | null>(null);
 
     const { data: currentUser, isPending: isAuthPending, error: authError, refetch: refetchAuth } = useQuery<UserProfile | null>({
         queryKey: AUTH_QUERY_KEY,
@@ -42,7 +44,13 @@ export const useAuth = () => {
 
     const externalLoginMutation = useMutation({
         mutationFn: externalLoginApi,
+        onMutate: () => setLinkingConflict(null),
         onSuccess: onAuthenticated,
+        onError: (error) => {
+            if (isAxiosError<AuthApiError>(error) && error.response?.status === 409 && error.response.data?.requireLinking === true) {
+                setLinkingConflict(error.response.data);
+            }
+        },
     });
 
     const refreshMutation = useMutation({
@@ -57,5 +65,5 @@ export const useAuth = () => {
         },
     });
 
-    return { currentUser, isAuthPending, authError, refetchAuth, loginMutation, registerMutation, externalLoginMutation, refreshMutation, logoutMutation };
+    return { currentUser, isAuthPending, authError, refetchAuth, loginMutation, registerMutation, externalLoginMutation, linkingConflict, clearLinkingConflict: () => setLinkingConflict(null), refreshMutation, logoutMutation };
 };
