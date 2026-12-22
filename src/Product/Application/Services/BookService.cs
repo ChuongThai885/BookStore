@@ -2,14 +2,11 @@
 using BookStore.Common.Messaging.Contracts;
 using BookStore.Common.Messaging.Interfaces;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Caching.Distributed;
-using Product.Application.Contract;
 using Product.Application.DTOs;
 using Product.Application.DTOs.Common;
 using Product.Application.Interfaces;
 using Product.Domain.Entity;
 using Product.Domain.Interfaces;
-using static BookStore.Common.Caching.DistributedLockService;
 
 namespace Product.Application.Services
 {
@@ -19,14 +16,23 @@ namespace Product.Application.Services
         private readonly IAuthorRepository _authorRepository;
         private readonly IGenreRepository _genreRepository;
         private readonly IDistributedLockService _lockService;
+        private readonly ICacheService _cacheService;
         private readonly ILogger<BookService> _logger;
         private IMessagePublisher _publisher;
-        public BookService(IBookRepository bookRepository, IAuthorRepository authorRepository, IGenreRepository genreRepository, IDistributedLockService lockService, ILogger<BookService> logger, IMessagePublisher publisher)
+        public BookService(
+            IBookRepository bookRepository, 
+            IAuthorRepository authorRepository, 
+            IGenreRepository genreRepository, 
+            IDistributedLockService lockService, 
+            ICacheService cacheService,
+            ILogger<BookService> logger, 
+            IMessagePublisher publisher)
         {
             this._bookRepository = bookRepository;
             this._authorRepository = authorRepository;
             this._genreRepository = genreRepository;
             this._lockService = lockService;
+            this._cacheService = cacheService;
             this._logger = logger;
             this._publisher = publisher;
         }
@@ -243,7 +249,7 @@ namespace Product.Application.Services
                     OrderId = stockEvent.OrderId,
                     Reason = exception.Message
                 };
-                await _publisher.PublishAsync("order.rejcected", orderRejectedEvent, cancellationToken);
+                await _publisher.PublishAsync("order.rejected", orderRejectedEvent, cancellationToken);
                 _logger.LogError(exception, "Error reserving stock for order {OrderId}: {Message}", stockEvent.OrderId, exception.Message);
             }
             finally
@@ -252,6 +258,10 @@ namespace Product.Application.Services
                 var releaseTasks = acquiredLocks.Select(lockObj => lockObj.DisposeAsync().AsTask());
                 await Task.WhenAll(releaseTasks);
             }
+        }
+        public async Task UpdateCount(Guid BookId, CancellationToken cancellationToken = default)
+        {
+            await _cacheService.HashIncrementAsync("book:Increase-count", BookId.ToString(), 1);
         }
         private string GetKey(Guid BookId) => $"book:{BookId}";
     }
