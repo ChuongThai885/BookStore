@@ -163,7 +163,7 @@ namespace Product.Migrations
             modelBuilder.Entity("Product.Domain.Entity.BookMetricsEntity", b =>
                 {
                     b.HasOne("Product.Domain.Entity.BookEntity", null)
-                        .WithOne()
+                        .WithOne("Metrics")
                         .HasForeignKey("Product.Domain.Entity.BookMetricsEntity", "BookId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -172,7 +172,7 @@ namespace Product.Migrations
             modelBuilder.Entity("Product.Domain.Entity.InventoryEntity", b =>
                 {
                     b.HasOne("Product.Domain.Entity.BookEntity", null)
-                        .WithOne()
+                        .WithOne("Inventory")
                         .HasForeignKey("Product.Domain.Entity.InventoryEntity", "BookId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -181,6 +181,15 @@ namespace Product.Migrations
             modelBuilder.Entity("Product.Domain.Entity.AuthorEntity", b =>
                 {
                     b.Navigation("Books");
+                });
+
+            modelBuilder.Entity("Product.Domain.Entity.BookEntity", b =>
+                {
+                    b.Navigation("Inventory")
+                        .IsRequired();
+
+                    b.Navigation("Metrics")
+                        .IsRequired();
                 });
 #pragma warning restore 612, 618
         }
