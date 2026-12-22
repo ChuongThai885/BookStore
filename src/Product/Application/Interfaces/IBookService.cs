@@ -11,5 +11,6 @@ namespace Product.Application.Interfaces
         Task Add(BookCreateDTO dto);
         Task AddStock(BookInventoryDTO dto, CancellationToken cancellationToken = default);
         Task ReserveOrderStockAsync(ReserveStockEvent stockEvent, CancellationToken cancellationToken = default);
+        Task UpdateCount(Guid BookId,CancellationToken cancellationToken = default);
     }
 }

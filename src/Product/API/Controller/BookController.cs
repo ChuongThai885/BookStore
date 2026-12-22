@@ -39,11 +39,16 @@ namespace Product.API.Controller
         {
             await _service.Add(dto);
         }
-        [HttpPost]
+        [HttpPost("update-stock")]
         [Authorize]
         public async Task UpdateStock(BookInventoryDTO dto, CancellationToken cancellationToken)
         {
             await _service.AddStock(dto, cancellationToken);
+        }
+        [HttpPost("update-count")]
+        public async Task UpdateCount([FromBody] Guid bookId, CancellationToken cancellationToken = default)
+        {
+            await _service.UpdateCount(bookId, cancellationToken);
         }
     }
 }
