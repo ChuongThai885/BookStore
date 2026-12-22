@@ -17,21 +17,17 @@ namespace Product.Infrastructure.Data
         {
             base.OnModelCreating(modelBuilder);
 
-            modelBuilder.Entity<InventoryEntity>(entity =>
-            {
-                entity.HasOne<BookEntity>()
-                    .WithOne()
-                    .HasForeignKey<InventoryEntity>(e => e.BookId)
-                    .OnDelete(DeleteBehavior.Cascade);
-            });
+            modelBuilder.Entity<BookEntity>()
+                .HasOne(book => book.Inventory)
+                .WithOne()
+                .HasForeignKey<InventoryEntity>(inventory => inventory.BookId)
+                .OnDelete(DeleteBehavior.Cascade);
 
-            modelBuilder.Entity<BookMetricsEntity>(entity =>
-            {
-                entity.HasOne<BookEntity>()
-                    .WithOne()
-                    .HasForeignKey<BookMetricsEntity>(e => e.BookId)
-                    .OnDelete(DeleteBehavior.Cascade);
-            });
+            modelBuilder.Entity<BookEntity>()
+                .HasOne(book => book.Metrics)
+                .WithOne()
+                .HasForeignKey<BookMetricsEntity>(metrics => metrics.BookId)
+                .OnDelete(DeleteBehavior.Cascade);
         }
     }
 }
