@@ -1,7 +1,7 @@
 import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { useEffect, useRef } from "react";
-import { Link, useLocation, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { getBookById, incrementBookViewCount } from "../../features/Product/api/product.client";
 import { type BookDetail } from "../../features/Product/type";
 
@@ -70,7 +70,10 @@ function BookDetailContent({ id, query }: { id: string | undefined; query: UseQu
 export default function ProductDetail() {
     const { id } = useParams<{ id: string }>();
     const location = useLocation();
-    const bookCoverImage = getBookCoverImage(location.state);
+    const navigate = useNavigate();
+    const state: unknown = location.state;
+    const fromProducts = typeof state === "object" && state !== null && "fromProducts" in state && state.fromProducts === true;
+    const bookCoverImage = getBookCoverImage(state);
     const viewCounted = useRef<{ id: string | undefined; counted: boolean }>({ id, counted: false });
 
     const query = useQuery({
@@ -100,9 +103,15 @@ export default function ProductDetail() {
 
     return (
         <div className="mx-auto max-w-5xl p-4">
-            <Link to="/products" className="mb-4 inline-block underline">
-                Back to products
-            </Link>
+            {fromProducts ? (
+                <button type="button" onClick={() => void navigate(-1)} className="mb-4 inline-block cursor-pointer underline">
+                    Back to products
+                </button>
+            ) : (
+                <Link to="/products" className="mb-4 inline-block underline">
+                    Back to products
+                </Link>
+            )}
             <div className="grid gap-6 rounded bg-white p-4 shadow-md md:grid-cols-2">
                 <img src={bookCoverImage} alt={query.data?.title ?? "Book cover"} className="aspect-[3/4] w-full rounded object-cover" />
                 <div>
