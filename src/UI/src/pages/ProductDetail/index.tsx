@@ -1,18 +1,12 @@
 import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
+import { useEffect, useRef } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
-import { getBookById } from "../../features/Product/api/product.client";
+import { getBookById, incrementBookViewCount } from "../../features/Product/api/product.client";
 import { type BookDetail } from "../../features/Product/type";
 
 function getBookCoverImage(state: unknown): string {
-    return (
-        typeof state === "object" &&
-        state !== null &&
-        "bookCoverImage" in state &&
-        typeof state.bookCoverImage === "string"
-            ? state.bookCoverImage
-            : "/chiikawa1.png"
-    );
+    return typeof state === "object" && state !== null && "bookCoverImage" in state && typeof state.bookCoverImage === "string" ? state.bookCoverImage : "/chiikawa1.png";
 }
 
 function isBookNotFound(error: unknown): boolean {
@@ -23,7 +17,11 @@ function BookDetailContent({ id, query }: { id: string | undefined; query: UseQu
     const { data: book, isPending, isError, error } = query;
 
     if (!id) {
-        return <p role="alert" className="text-red-500">A book ID is required.</p>;
+        return (
+            <p role="alert" className="text-red-500">
+                A book ID is required.
+            </p>
+        );
     }
 
     if (isPending) {
@@ -33,15 +31,17 @@ function BookDetailContent({ id, query }: { id: string | undefined; query: UseQu
     if (isError) {
         return (
             <p role="alert" className="text-red-500">
-                {isBookNotFound(error)
-                    ? "Book not found."
-                    : "Unable to load book details. Please try again."}
+                {isBookNotFound(error) ? "Book not found." : "Unable to load book details. Please try again."}
             </p>
         );
     }
 
     if (!book) {
-        return <p role="alert" className="text-red-500">Book not found.</p>;
+        return (
+            <p role="alert" className="text-red-500">
+                Book not found.
+            </p>
+        );
     }
 
     return (
@@ -54,6 +54,8 @@ function BookDetailContent({ id, query }: { id: string | undefined; query: UseQu
                 <dd>{book.genres.map((genre) => genre.name).join(", ")}</dd>
                 <dt>Price:</dt>
                 <dd>$ {book.price}</dd>
+                <dt>View Count:</dt>
+                <dd>{book.viewCount}</dd>
             </dl>
             {book.description && (
                 <div className="mt-6">
@@ -69,6 +71,7 @@ export default function ProductDetail() {
     const { id } = useParams<{ id: string }>();
     const location = useLocation();
     const bookCoverImage = getBookCoverImage(location.state);
+    const viewCounted = useRef<{ id: string | undefined; counted: boolean }>({ id, counted: false });
 
     const query = useQuery({
         queryKey: ["book", id],
@@ -77,9 +80,23 @@ export default function ProductDetail() {
             return getBookById(id);
         },
         enabled: !!id,
-        retry: (failureCount, error) =>
-            !isBookNotFound(error) && failureCount < 3,
+        retry: (failureCount, error) => !isBookNotFound(error) && failureCount < 3,
     });
+
+    useEffect(() => {
+        if (viewCounted.current.id !== id) {
+            viewCounted.current = { id, counted: false };
+        }
+
+        if (!id || !query.isSuccess || query.data.id !== id || viewCounted.current.counted) {
+            return;
+        }
+
+        viewCounted.current.counted = true;
+        void incrementBookViewCount(id).catch((error: unknown) => {
+            console.error("Unable to increment book view count:", error);
+        });
+    }, [id, query.isSuccess, query.data]);
 
     return (
         <div className="mx-auto max-w-5xl p-4">
@@ -87,15 +104,11 @@ export default function ProductDetail() {
                 Back to products
             </Link>
             <div className="grid gap-6 rounded bg-white p-4 shadow-md md:grid-cols-2">
-                <img
-                    src={bookCoverImage}
-                    alt={query.data?.title ?? "Book cover"}
-                    className="aspect-[3/4] w-full rounded object-cover"
-                />
+                <img src={bookCoverImage} alt={query.data?.title ?? "Book cover"} className="aspect-[3/4] w-full rounded object-cover" />
                 <div>
                     <BookDetailContent id={id} query={query} />
                 </div>
             </div>
         </div>
     );
-}
+}
