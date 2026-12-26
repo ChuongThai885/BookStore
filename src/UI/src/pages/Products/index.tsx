@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { BookCard } from "../../components/Book";
 import BookCardSkeleton from "../../components/Book/BookCardSkeleton";
 import { useQuery } from "@tanstack/react-query";
@@ -7,7 +8,16 @@ import { Pagination } from "@heroui/react";
 
 export default function Product() {
     const pageSize = 10;
-    const [currentPage, setCurrentPage] = useState<number>(1);
+    const location = useLocation();
+    const navigate = useNavigate();
+    const state: unknown = location.state;
+    const savedPage = state && typeof state === "object" && "currentPage" in state ? state.currentPage : undefined;
+    const currentPage = typeof savedPage === "number" && Number.isSafeInteger(savedPage) && savedPage > 0 ? savedPage : 1;
+
+    const setCurrentPage = (page: number) => {
+        if (page === currentPage) return;
+        void navigate(location, { replace: true, state: { currentPage: page } });
+    };
 
     const { data, isLoading, isError } = useQuery({
         queryKey: ["books", currentPage],
@@ -66,7 +76,7 @@ export default function Product() {
                     </Pagination.Summary>
                     <Pagination.Content>
                         <Pagination.Item>
-                            <Pagination.Previous isDisabled={!data?.hasPreviousPage} onPress={() => setCurrentPage((p) => p - 1)}>
+                            <Pagination.Previous isDisabled={!data?.hasPreviousPage} onPress={() => setCurrentPage(currentPage - 1)}>
                                 <Pagination.PreviousIcon />
                                 <span>Previous</span>
                             </Pagination.Previous>
@@ -85,7 +95,7 @@ export default function Product() {
                             )
                         )}
                         <Pagination.Item>
-                            <Pagination.Next isDisabled={!data?.hasNextPage} onPress={() => setCurrentPage((p) => p + 1)}>
+                            <Pagination.Next isDisabled={!data?.hasNextPage} onPress={() => setCurrentPage(currentPage + 1)}>
                                 <span>Next</span>
                                 <Pagination.NextIcon />
                             </Pagination.Next>
