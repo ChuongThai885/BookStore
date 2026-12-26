@@ -7,6 +7,7 @@ using Microsoft.IdentityModel.Tokens;
 using Product.Application.Interfaces;
 using Product.Application.Services;
 using Product.Domain.Interfaces;
+using Product.Infrastructure.BackgroundJobs;
 using Product.Infrastructure.Data;
 using Product.Infrastructure.Repository;
 
@@ -137,6 +138,15 @@ namespace Product.API.Extentions
         //}
 
         /// <summary>
+        /// Registers background services: hosted services for periodic tasks.
+        /// </summary>
+        public static IServiceCollection AddBackgroundServices(this IServiceCollection services)
+        {
+            services.AddHostedService<BookCountUpdateBackgroundService>();
+
+            return services;
+        }
+        /// <summary>
         /// Centralized method to register all layers in correct order.
         /// </summary>
         public static IServiceCollection AddServices(this IServiceCollection services, IConfiguration configuration)
@@ -144,7 +154,8 @@ namespace Product.API.Extentions
             services.AddInfrastructure(configuration)
                     .AddApplication()
                     .AddWebApi()
-                    .AddAuthenticationService(configuration);
+                    .AddAuthenticationService(configuration)
+                    .AddBackgroundServices();
                     //.AddCustomCors(configuration);
 
             return services;
